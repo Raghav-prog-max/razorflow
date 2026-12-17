@@ -1,0 +1,236 @@
+{
+  "risk": {
+    "version": "gbm-2026.12.17",
+    "trained_at": "2026-12-17T21:30:06.797120+00:00",
+    "algorithm": "HistGradientBoostingClassifier, Platt-calibrated (3-fold)",
+    "label": "chargeback within 60 days of capture",
+    "features": [
+      "amount_log",
+      "new_device",
+      "device_velocity_1h",
+      "geo_mismatch",
+      "foreign_ip",
+      "night_hour",
+      "is_card",
+      "is_upi",
+      "customer_tenure_days",
+      "customer_prior_payments",
+      "amount_vs_customer_avg"
+    ],
+    "training": {
+      "rows": 36054,
+      "chargebacks": 275,
+      "immature_rows_excluded": 12610,
+      "period": [
+        "2025-12-18",
+        "2026-12-17"
+      ]
+    },
+    "split": "time-based: trained on the oldest 75% of mature payments, evaluated on the newest 25%",
+    "thresholds": {
+      "review": 60,
+      "block": 85
+    },
+    "evaluation": {
+      "holdout_rows": 9014,
+      "holdout_chargebacks": 63,
+      "base_rate": 0.006989128023075216,
+      "model": {
+        "roc_auc": 0.9068597460955856,
+        "pr_auc": 0.6361282746534551,
+        "review": {
+          "threshold": 60,
+          "flagged": 45,
+          "flagged_rate": 0.004992234302196583,
+          "precision": 0.8,
+          "recall": 0.5714285714285714,
+          "chargeback_value_caught": 72609800.0,
+          "good_payments_flagged": 9
+        },
+        "block": {
+          "threshold": 85,
+          "flagged": 0,
+          "flagged_rate": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "chargeback_value_caught": 0.0,
+          "good_payments_flagged": 0
+        }
+      },
+      "rules": {
+        "roc_auc": 0.8747200366013906,
+        "pr_auc": 0.511276713213701,
+        "review": {
+          "threshold": 60,
+          "flagged": 39,
+          "flagged_rate": 0.004326603061903705,
+          "precision": 0.6923076923076923,
+          "recall": 0.42857142857142855,
+          "chargeback_value_caught": 56520000.0,
+          "good_payments_flagged": 12
+        },
+        "block": {
+          "threshold": 85,
+          "flagged": 0,
+          "flagged_rate": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "chargeback_value_caught": 0.0,
+          "good_payments_flagged": 0
+        }
+      },
+      "budgets": [
+        {
+          "share": 0.005,
+          "payments": 45,
+          "model_recall": 0.5714285714285714,
+          "rules_recall": 0.5079365079365079,
+          "model_value_caught": 72609800.0,
+          "rules_value_caught": 69485000.0
+        },
+        {
+          "share": 0.01,
+          "payments": 90,
+          "model_recall": 0.8253968253968254,
+          "rules_recall": 0.6349206349206349,
+          "model_value_caught": 90878400.0,
+          "rules_value_caught": 81195000.0
+        },
+        {
+          "share": 0.02,
+          "payments": 180,
+          "model_recall": 0.8253968253968254,
+          "rules_recall": 0.6825396825396826,
+          "model_value_caught": 90878400.0,
+          "rules_value_caught": 88309900.0
+        }
+      ],
+      "same_review_budget": {
+        "payments_flagged": 39,
+        "rules_recall": 0.42857142857142855,
+        "model_recall": 0.49206349206349204
+      },
+      "importance": [
+        {
+          "feature": "customer_tenure_days",
+          "label": "New customer",
+          "drop_in_pr_auc": 0.6068150186678442
+        },
+        {
+          "feature": "is_upi",
+          "label": "UPI payment",
+          "drop_in_pr_auc": 0.23202946977113242
+        },
+        {
+          "feature": "amount_log",
+          "label": "High transaction value",
+          "drop_in_pr_auc": 0.040991059729248325
+        },
+        {
+          "feature": "geo_mismatch",
+          "label": "Geographic anomaly",
+          "drop_in_pr_auc": 0.011645459219566456
+        },
+        {
+          "feature": "new_device",
+          "label": "New device",
+          "drop_in_pr_auc": 0.002152237699769688
+        },
+        {
+          "feature": "is_card",
+          "label": "Card payment",
+          "drop_in_pr_auc": 0.0010935263210522406
+        },
+        {
+          "feature": "foreign_ip",
+          "label": "Request from outside India",
+          "drop_in_pr_auc": 0.00025425468250779294
+        },
+        {
+          "feature": "amount_vs_customer_avg",
+          "label": "Far above this customer's usual spend",
+          "drop_in_pr_auc": -0.002047263860357451
+        },
+        {
+          "feature": "device_velocity_1h",
+          "label": "Unusual transaction velocity",
+          "drop_in_pr_auc": -0.002688910072226669
+        },
+        {
+          "feature": "customer_prior_payments",
+          "label": "No payment history",
+          "drop_in_pr_auc": -0.011801910625191292
+        },
+        {
+          "feature": "night_hour",
+          "label": "Odd-hours activity",
+          "drop_in_pr_auc": -0.03995278783690235
+        }
+      ],
+      "calibration": [
+        {
+          "predicted": 0.00032492372809915493,
+          "observed": 0.0026619343389529724,
+          "n": 1127
+        },
+        {
+          "predicted": 0.00042833950749758635,
+          "observed": 0.0008873114463176575,
+          "n": 1127
+        },
+        {
+          "predicted": 0.0005314392199181363,
+          "observed": 0.0008873114463176575,
+          "n": 1127
+        },
+        {
+          "predicted": 0.000647989078271054,
+          "observed": 0.0008873114463176575,
+          "n": 1127
+        },
+        {
+          "predicted": 0.0007883139733913011,
+          "observed": 0.0008873114463176575,
+          "n": 1127
+        },
+        {
+          "predicted": 0.0010069751731776454,
+          "observed": 0.0008873114463176575,
+          "n": 1127
+        },
+        {
+          "predicted": 0.0015060033228058642,
+          "observed": 0.0008880994671403197,
+          "n": 1126
+        },
+        {
+          "predicted": 0.04170322389847986,
+          "observed": 0.047957371225577264,
+          "n": 1126
+        }
+      ]
+    },
+    "caveats": [
+      "Payments the rules blocked never reached a cardholder, so they have no label and are not in the data: the model learns only from what the rules let through.",
+      "Chargebacks also arrive for non-fraud reasons; the label is noisier than 'fraud'.",
+      "The score is a calibrated probability (0\u2013100%). The rules score is points, not a probability; compare them by ranking (AUC, same review budget), not by raw value."
+    ]
+  },
+  "outliers": {
+    "version": "iforest-2026.12.17",
+    "algorithm": "IsolationForest (200 trees) over the risk features; score = percentile within the book",
+    "rows": 48664
+  },
+  "segments": {
+    "algorithm": "k-means (k=5) on log recency, frequency and monetary value, fitted per request"
+  },
+  "forecast": {
+    "algorithm": "ridge regression on log daily volume with trend, weekday and festive terms, fitted per request"
+  },
+  "anomalies": {
+    "algorithm": "exact one-sided binomial test per method \u00d7 bank against its own baseline, Benjamini\u2013Hochberg at 1%"
+  },
+  "intent": {
+    "algorithm": "TF-IDF (1\u20132 grams) + logistic regression over example phrasings, trained at start-up"
+  }
+}

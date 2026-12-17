@@ -1,0 +1,489 @@
+// RAZORFLOW data model. Money is integer paise throughout — never floats.
+// Every merchant-owned row carries `environment`, so TEST and LIVE never mix.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Environment {
+  TEST
+  LIVE
+}
+
+enum RoleKey {
+  OWNER
+  ADMIN
+  DEVELOPER
+  FINANCE
+  SUPPORT
+  VIEWER
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum MethodType {
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskDecision {
+  APPROVE
+  REVIEW
+  BLOCK
+}
+
+enum OrderStatus {
+  CREATED
+  ATTEMPTED
+  PAID
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum LinkStatus {
+  ACTIVE
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  VIEWED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum PayoutStatus {
+  QUEUED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum TransactionType {
+  PAYMENT
+  REFUND
+  PAYOUT
+  SETTLEMENT
+  FEE
+}
+
+model Role {
+  id    String  @id @default(cuid())
+  key   RoleKey @unique
+  name  String
+  users User[]
+}
+
+model Merchant {
+  id            String         @id @default(cuid())
+  name          String
+  legalName     String
+  gstin         String
+  city          String
+  state         String
+  createdAt     DateTime       @default(now())
+  users         User[]
+  customers     Customer[]
+  payments      Payment[]
+  orders        Order[]
+  invoices      Invoice[]
+  plans         Plan[]
+  subscriptions Subscription[]
+  payouts       Payout[]
+  links         PaymentLink[]
+  transactions  Transaction[]
+  apiKeys       ApiKey[]
+  webhooks      WebhookEndpoint[]
+  auditLogs     AuditLog[]
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  merchantId   String
+  merchant     Merchant   @relation(fields: [merchantId], references: [id])
+  twoFactor    Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  lastLoginAt  DateTime?
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  resetTokens  PasswordReset[]
+}
+
+/// A login. The cookie holds a JWT naming this row; revoking the row ends the session.
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String
+  ip        String
+  city      String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+/// Only a SHA-256 digest of the reset token is stored.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+model Customer {
+  id            String         @id // cus_73K29A
+  merchantId    String
+  merchant      Merchant       @relation(fields: [merchantId], references: [id])
+  environment   Environment
+  name          String
+  email         String
+  phone         String
+  city          String
+  state         String
+  createdAt     DateTime
+  payments      Payment[]
+  methods       PaymentMethod[]
+  orders        Order[]
+  invoices      Invoice[]
+  subscriptions Subscription[]
+  links         PaymentLink[]
+
+  @@index([merchantId, environment])
+}
+
+/// A saved instrument. Cards keep only network + last4; never a PAN.
+model PaymentMethod {
+  id         String     @id // pm_…
+  customerId String
+  customer   Customer   @relation(fields: [customerId], references: [id])
+  type       MethodType
+  label      String // "HDFC •• 4421", "raghav@okaxis"
+  network    String? // VISA, MASTERCARD, RUPAY
+  last4      String?
+  bank       String
+  payments   Payment[]
+}
+
+model Order {
+  id          String      @id // order_…
+  merchantId  String
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+  environment Environment
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  amount      Int
+  currency    String      @default("INR")
+  receipt     String
+  status      OrderStatus
+  createdAt   DateTime
+  payments    Payment[]
+}
+
+model Payment {
+  id              String          @id // pay_8F29A71C
+  merchantId      String
+  merchant        Merchant        @relation(fields: [merchantId], references: [id])
+  environment     Environment
+  orderId         String?
+  order           Order?          @relation(fields: [orderId], references: [id])
+  customerId      String
+  customer        Customer        @relation(fields: [customerId], references: [id])
+  methodId        String?
+  method          PaymentMethod?  @relation(fields: [methodId], references: [id])
+  methodType      MethodType
+  bank            String
+  amount          Int
+  currency        String          @default("INR")
+  fee             Int
+  tax             Int
+  status          PaymentStatus
+  failureReason   String?
+  description     String
+  city            String
+  state           String
+  /// Signals the risk model reads: the device, where the request came from, and
+  /// how many payments the device made in the hour before this one.
+  deviceId        String
+  newDevice       Boolean
+  ipCity          String
+  ipCountry       String          @default("IN")
+  deviceVelocity  Int             @default(0)
+  /// The label the risk model is trained on: a chargeback arrives weeks later.
+  chargebackAt    DateTime?
+  latencyMs       Int
+  captureMode     String          @default("automatic")
+  idempotencyKey  String?         @unique
+  settlementId    String?
+  metadata        Json            @default("{}")
+  createdAt       DateTime
+  authorizedAt    DateTime?
+  capturedAt      DateTime?
+  settledAt       DateTime?
+  refunds         Refund[]
+  risk            RiskAssessment?
+  transactions    Transaction[]
+  linkId          String?
+  link            PaymentLink?    @relation(fields: [linkId], references: [id])
+  invoiceId       String?
+  invoice         Invoice?        @relation(fields: [invoiceId], references: [id])
+  subscriptionId  String?
+  subscription    Subscription?   @relation(fields: [subscriptionId], references: [id])
+
+  @@index([merchantId, environment, createdAt])
+  @@index([merchantId, environment, status])
+  @@index([customerId])
+  @@index([deviceId, createdAt])
+}
+
+/// Written by the ML service's risk model at capture time; reasons are the features
+/// that moved the score most, so a reviewer can argue with it.
+model RiskAssessment {
+  id           String       @id @default(cuid())
+  paymentId    String       @unique
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  score        Int // 0..100
+  level        RiskLevel
+  decision     RiskDecision
+  reasons      Json // [{feature, label, contribution}]
+  modelVersion String
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime
+}
+
+model Refund {
+  id        String       @id // rfnd_…
+  paymentId String
+  payment   Payment      @relation(fields: [paymentId], references: [id])
+  amount    Int
+  reason    String
+  status    RefundStatus
+  createdAt DateTime
+}
+
+model PaymentLink {
+  id          String      @id // plink_…
+  merchantId  String
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+  environment Environment
+  customerId  String?
+  customer    Customer?   @relation(fields: [customerId], references: [id])
+  amount      Int
+  description String
+  shortUrl    String      @unique
+  status      LinkStatus
+  createdAt   DateTime
+  expiresAt   DateTime
+  payments    Payment[]
+}
+
+model Invoice {
+  id          String        @id // inv_…
+  number      String // RF/2026-27/0142
+  merchantId  String
+  merchant    Merchant      @relation(fields: [merchantId], references: [id])
+  environment Environment
+  customerId  String
+  customer    Customer      @relation(fields: [customerId], references: [id])
+  status      InvoiceStatus
+  issuedAt    DateTime
+  dueAt       DateTime
+  subtotal    Int
+  discount    Int
+  taxRate     Int // GST percent: 18
+  tax         Int
+  total       Int
+  amountPaid  Int
+  notes       String
+  terms       String
+  items       InvoiceItem[]
+  payments    Payment[]
+
+  @@unique([merchantId, number])
+}
+
+model InvoiceItem {
+  id        String  @id @default(cuid())
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  name      String
+  hsn       String
+  quantity  Int
+  unitPrice Int
+}
+
+model Plan {
+  id            String         @id // plan_growth_m
+  merchantId    String
+  merchant      Merchant       @relation(fields: [merchantId], references: [id])
+  name          String // Starter, Growth, Scale, Enterprise
+  amount        Int
+  cycle         BillingCycle
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id            String             @id // sub_…
+  merchantId    String
+  merchant      Merchant           @relation(fields: [merchantId], references: [id])
+  environment   Environment
+  customerId    String
+  customer      Customer           @relation(fields: [customerId], references: [id])
+  planId        String
+  plan          Plan               @relation(fields: [planId], references: [id])
+  status        SubscriptionStatus
+  startedAt     DateTime
+  nextBillingAt DateTime
+  cancelledAt   DateTime?
+  failedRenewals Int               @default(0)
+  payments      Payment[]
+}
+
+model Payout {
+  id            String       @id // pout_…
+  merchantId    String
+  merchant      Merchant     @relation(fields: [merchantId], references: [id])
+  environment   Environment
+  recipientName String
+  accountLabel  String // "HDFC •• 7731" / "vendor@ybl"
+  ifsc          String?
+  mode          String // IMPS, NEFT, RTGS, UPI
+  amount        Int
+  purpose       String
+  status        PayoutStatus
+  utr           String? // bank reference, set once processed
+  failureReason String?
+  scheduledFor  DateTime?
+  createdAt     DateTime
+  processedAt   DateTime?
+  idempotencyKey String?     @unique
+}
+
+/// The balance ledger: every movement of money is one append-only row.
+model Transaction {
+  id          String          @id // txn_…
+  merchantId  String
+  merchant    Merchant        @relation(fields: [merchantId], references: [id])
+  environment Environment
+  type        TransactionType
+  paymentId   String?
+  payment     Payment?        @relation(fields: [paymentId], references: [id])
+  amount      Int // signed: credit positive
+  balance     Int // running balance after this row
+  description String
+  createdAt   DateTime
+
+  @@index([merchantId, environment, createdAt])
+}
+
+/// Only a SHA-256 digest of the secret is stored; `last4` is all the UI ever shows.
+model ApiKey {
+  id          String      @id @default(cuid())
+  merchantId  String
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+  environment Environment
+  name        String
+  prefix      String // rf_test_ / rf_live_
+  last4       String
+  secretHash  String      @unique
+  createdAt   DateTime
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+}
+
+model WebhookEndpoint {
+  id          String         @id // we_…
+  merchantId  String
+  merchant    Merchant       @relation(fields: [merchantId], references: [id])
+  environment Environment
+  url         String
+  events      String[]
+  signingLast4 String
+  enabled     Boolean        @default(true)
+  createdAt   DateTime
+  log         WebhookEvent[]
+}
+
+model WebhookEvent {
+  id         String            @id // evt_82F91
+  endpointId String
+  endpoint   WebhookEndpoint   @relation(fields: [endpointId], references: [id])
+  type       String // payment.captured
+  payload    Json
+  createdAt  DateTime
+  attempts   WebhookDelivery[]
+
+  @@index([endpointId, createdAt])
+}
+
+model WebhookDelivery {
+  id         String       @id @default(cuid())
+  eventId    String
+  event      WebhookEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  attempt    Int
+  httpStatus Int
+  latencyMs  Int
+  response   String
+  createdAt  DateTime
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id])
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String // payout.created, api_key.revoked
+  target     String
+  ip         String
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId, createdAt])
+}
