@@ -283,7 +283,8 @@ export function processPayments(ctx: Ctx, input: Spec[]) {
       }
     }
 
-    const reviewed = risk.decision === "REVIEW" && at.getTime() < ctx.now.getTime() - hours(6);
+    // The last three days are still in the queue: a support team clears reviews, it never has none.
+    const reviewed = risk.decision === "REVIEW" && at.getTime() < ctx.now.getTime() - hours(72);
     risks.push({
       paymentId: payment.id,
       score: risk.score,
