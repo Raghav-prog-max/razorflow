@@ -1,29 +1,40 @@
-# Render Blueprint: the API and the ML service on free web instances (they sleep when idle).
-# The database is Neon Postgres (free, doesn't expire); paste its connection string as DATABASE_URL.
+# Render Blueprint: three free web services. They sleep after 15 idle minutes and
+# wake on the next request (about a minute). Nothing here expires.
+#  - razorflow-web: the Next.js site; /api/* is proxied to razorflow-api.
+#  - razorflow-api: Express + its own Postgres, seeded at build time (see apps/api/Dockerfile.render).
+#  - razorflow-ml:  the FastAPI model service, serving the models shipped in services/ml/artifacts.
+# If Render gives a service a different address (a name suffix), update API_URL / ML_URL / WEB_ORIGIN.
 services:
+  - type: web
+    name: razorflow-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: API_URL
+        value: https://razorflow-api.onrender.com
+
   - type: web
     name: razorflow-api
     runtime: docker
     plan: free
     region: singapore
-    dockerfilePath: ./apps/api/Dockerfile
+    dockerfilePath: ./apps/api/Dockerfile.render
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
-      - key: DATABASE_URL
-        sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: NODE_ENV
-        value: production
       - key: ML_URL
         value: https://razorflow-ml.onrender.com
       - key: WEB_ORIGIN
-        value: https://razorflow.vercel.app
+        value: https://razorflow-web.onrender.com
       - key: DEMO_TICK_SECONDS
         value: "20"
       - key: DEMO_MAX_PAYMENTS
-        value: "140000"
+        value: "120000"
 
   - type: web
     name: razorflow-ml

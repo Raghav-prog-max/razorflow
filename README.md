@@ -101,9 +101,15 @@ The integration tests sign in as demo roles and write only to the TEST environme
 
 ## Deploying
 
-- **Web**: Vercel. Set `API_URL` to the API's address. It is built into the `/api` proxy rule.
-- **API**: Railway, Render or any container host, using `apps/api/Dockerfile` (target `runtime`, with `setup` as a release step). Set `DATABASE_URL`, `JWT_SECRET`, `ML_URL` and `WEB_ORIGIN`.
-- **ML**: `services/ml/Dockerfile`, with the training export mounted at `/data` and a volume at `/artifacts`.
+`render.yaml` deploys everything on Render's free plan, with nothing that expires:
+
+- **razorflow-web**: the site, from `apps/web/Dockerfile`. `API_URL` points its `/api` proxy at the API.
+- **razorflow-api**: from `apps/api/Dockerfile.render`, which runs Postgres inside the same container. The demo world is seeded while the image builds, so a cold start takes seconds, not minutes. Anything written while it runs is lost when the instance restarts, so the demo resets itself.
+- **razorflow-ml**: the model service, serving the trained models in `services/ml/artifacts`.
+
+Free instances sleep after 15 idle minutes and take about a minute to wake. The landing page wakes the API in the background, and the demo sign-in waits for it. Each new deploy reseeds a year of history ending on the build date.
+
+For a persistent database instead, use `apps/api/Dockerfile` with any Postgres (`DATABASE_URL`) and run its `setup` stage once.
 
 ## Not real
 

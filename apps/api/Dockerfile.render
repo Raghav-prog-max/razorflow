@@ -1,0 +1,43 @@
+# Single-container API for free hosting: Postgres runs inside the container, and the
+# demo world is seeded while the image is built, so a cold start boots in seconds.
+# Writes made while it runs are lost when the instance restarts: the demo resets itself.
+#   docker build -f apps/api/Dockerfile.render .
+FROM node:22-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-15 && rm -rf /var/lib/apt/lists/*
+ENV PATH=/usr/lib/postgresql/15/bin:$PATH PGDATA=/home/node/pgdata \
+    DATABASE_URL=postgresql://node@127.0.0.1:5432/razorflow
+
+FROM base AS seeded
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/api/prisma apps/api/prisma
+COPY apps/api/prisma.config.ts apps/api/
+RUN npm ci -w apps/api
+COPY apps/api apps/api
+RUN npm run build -w apps/api && chown -R node /app
+USER node
+WORKDIR /app/apps/api
+RUN initdb -U node --auth=trust -E UTF8 --locale=C.UTF-8 >/dev/null \
+ && pg_ctl -w -o "-c listen_addresses=127.0.0.1 -k /tmp" start \
+ && createdb -h 127.0.0.1 razorflow \
+ && JWT_SECRET=build-time-only-not-used-at-runtime-000000 npx prisma migrate deploy \
+ && JWT_SECRET=build-time-only-not-used-at-runtime-000000 npx tsx prisma/seed.ts \
+ && psql -h 127.0.0.1 -d razorflow -c "VACUUM ANALYZE" \
+ && pg_ctl -w stop
+
+FROM base AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci -w apps/api --omit=dev --ignore-scripts && npm cache clean --force
+COPY --from=seeded /app/apps/api/dist apps/api/dist
+COPY --from=seeded --chown=node /home/node/pgdata /home/node/pgdata
+COPY --chmod=755 apps/api/scripts/render-start.sh /usr/local/bin/render-start
+WORKDIR /app/apps/api
+USER node
+EXPOSE 4000
+CMD ["render-start"]
