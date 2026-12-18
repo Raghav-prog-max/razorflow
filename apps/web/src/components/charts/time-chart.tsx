@@ -39,6 +39,8 @@ export const TimeChart = memo(function TimeChart({ x, series, kind = "line", fmt
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  // With a forecast band, 0 marks "no value here" (actuals end where the forecast starts).
+  const cell = (v: number | undefined) => (band && !v ? "—" : format(v ?? 0, fmt));
   const gid = useId().replace(/:/g, "");
   const pad = { l: 46, r: 10, t: 10, b: 22 };
   const w = Math.max(width, 200);
@@ -159,7 +161,7 @@ export const TimeChart = memo(function TimeChart({ x, series, kind = "line", fmt
               <span className="flex items-center gap-1.5 text-muted">
                 <span className="size-1.5 rounded-full" style={{ background: s.color ?? (s.ghost ? "#9aa1ad" : PALETTE[si]) }} />{s.name}
               </span>
-              <span className="tnum text-fg">{format(s.values[hover] ?? 0, fmt)}</span>
+              <span className="tnum text-fg">{cell(s.values[hover])}</span>
             </div>
           ))}
           {band && (band.hi[hover] ?? 0) > 0 && <div className="mt-1 text-faint tnum">80%: {format(band.lo[hover]!, fmt)} – {format(band.hi[hover]!, fmt)}</div>}
@@ -168,7 +170,7 @@ export const TimeChart = memo(function TimeChart({ x, series, kind = "line", fmt
       <table className="sr-only">
         <caption>{title}</caption>
         <thead><tr><th>Period</th>{series.map((s) => <th key={s.name}>{s.name}</th>)}</tr></thead>
-        <tbody>{x.map((l, i) => <tr key={i}><td>{l}</td>{series.map((s) => <td key={s.name}>{format(s.values[i] ?? 0, fmt)}</td>)}</tr>)}</tbody>
+        <tbody>{x.map((l, i) => <tr key={i}><td>{l}</td>{series.map((s) => <td key={s.name}>{cell(s.values[i])}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
