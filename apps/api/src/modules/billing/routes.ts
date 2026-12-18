@@ -206,11 +206,15 @@ billingRoutes.get("/refunds", requirePermission("payments:read"), validate("quer
   res.json({ data: p.data, meta: { next_cursor: p.next_cursor } });
 });
 
-billingRoutes.get("/ledger", requirePermission("payments:read"), validate("query", z.object(pageQuery)), async (req, res) => {
-  const q = input<{ cursor?: string; limit: number }>(res, "query");
+const ledgerQuery = z.object({ ...pageQuery, type: z.enum(["PAYMENT", "REFUND", "PAYOUT", "SETTLEMENT", "FEE"]).optional() });
+
+billingRoutes.get("/ledger", requirePermission("payments:read"), validate("query", ledgerQuery), async (req, res) => {
+  const q = input<z.infer<typeof ledgerQuery>>(res, "query");
   const rows = await prisma.transaction.findMany({
-    where: { AND: [scope(req), afterCursor(decodeCursor(q.cursor))] }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: q.limit + 1,
+    where: { AND: [scope(req), q.type ? { type: q.type } : {}, afterCursor(decodeCursor(q.cursor))] }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: q.limit + 1,
   });
   const p = page(rows, q.limit);
-  res.json({ data: p.data, meta: { next_cursor: p.next_cursor, balance: rows[0]?.balance ?? 0 } });
+  // The balance is the account's current one, whatever page or filter is shown.
+  const latest = await prisma.transaction.findFirst({ where: scope(req), orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { balance: true } });
+  res.json({ data: p.data, meta: { next_cursor: p.next_cursor, balance: latest?.balance ?? 0 } });
 });

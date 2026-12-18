@@ -52,11 +52,11 @@ export function Spinner({ className }: { className?: string }) {
 const fieldBase =
   "w-full rounded-sm border border-line-strong bg-surface px-3 text-[13px] text-fg placeholder:text-faint transition-[border,box-shadow] duration-150 hover:border-white/20 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 aria-[invalid=true]:border-bad/60 disabled:opacity-50";
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { prefix?: ReactNode }>(function Input({ className, prefix, ...rest }, ref) {
-  if (!prefix) return <input ref={ref} className={cn(fieldBase, "h-9", className)} {...rest} />;
+export const Input = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> & { leading?: ReactNode }>(function Input({ className, leading, ...rest }, ref) {
+  if (!leading) return <input ref={ref} className={cn(fieldBase, "h-9", className)} {...rest} />;
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-faint">{prefix}</span>
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-faint">{leading}</span>
       <input ref={ref} className={cn(fieldBase, "h-9 pl-8", className)} {...rest} />
     </div>
   );

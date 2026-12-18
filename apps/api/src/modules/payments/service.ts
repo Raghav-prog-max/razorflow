@@ -130,9 +130,11 @@ function inspector(p: Full) {
  * Creates a payment and runs it through the simulated gateway. Idempotent on the
  * Idempotency-Key header: the same key returns the first result, never a second charge.
  */
+const riskSummary = { score: true, level: true, decision: true, modelVersion: true } as const;
+
 export async function create(scope: Scope, body: CreateBody, idempotencyKey: string | undefined) {
   if (idempotencyKey) {
-    const existing = await prisma.payment.findUnique({ where: { idempotencyKey: `${scope.merchantId}:${idempotencyKey}` } });
+    const existing = await prisma.payment.findUnique({ where: { idempotencyKey: `${scope.merchantId}:${idempotencyKey}` }, include: { risk: { select: riskSummary } } });
     if (existing) {
       if (existing.amount !== body.amount || existing.customerId !== body.customer_id) {
         throw conflict("This Idempotency-Key was already used with a different request.");
@@ -172,6 +174,7 @@ export async function create(scope: Scope, body: CreateBody, idempotencyKey: str
         createdAt: at, authorizedAt, capturedAt: status === "CAPTURED" ? new Date(authorizedAt!.getTime() + 600) : null,
         risk: { create: { score: risk.score.score, level: risk.score.level, decision: risk.score.decision, reasons: risk.score.reasons as unknown as Prisma.InputJsonValue, modelVersion: risk.score.modelVersion, createdAt: at } },
       },
+      include: { risk: { select: riskSummary } },
     });
     if (status === "CAPTURED") {
       await appendLedger(tx, scope, [

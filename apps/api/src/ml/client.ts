@@ -28,7 +28,7 @@ function noteFailure(path: string, err: unknown) {
 
 export async function scoreRisk(features: FeatureVector[]): Promise<RiskScore[]> {
   try {
-    const out = await call<{ scores: { score: number; reasons: RiskReason[]; model_version: string }[] }>("/v1/risk/score", { rows: features }, 800);
+    const out = await call<{ scores: { score: number; reasons: RiskReason[]; model_version: string }[] }>("/v1/risk/score", { rows: features }, 1500);
     // The model supplies the score; policy (levels, block/review thresholds) stays in one place: classify().
     return out.scores.map((s) => ({ score: s.score, ...classify(s.score), reasons: s.reasons, modelVersion: s.model_version }));
   } catch (err) {
