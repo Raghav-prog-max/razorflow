@@ -66,7 +66,7 @@ export default function OverviewPage() {
               return (
                 <Kpi
                   key={k.key} label={k.label} value={value}
-                  delta={`${k.delta === "pp" ? signedPp(change) : signedPct(change)} vs prior`}
+                  delta={k.delta === "pp" ? signedPp(change) : signedPct(change)}
                   good={good}
                   spark={k.key === "latency" ? undefined : data.series.map(k.point)}
                   active={metric === k.key}

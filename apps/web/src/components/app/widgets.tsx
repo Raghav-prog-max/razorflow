@@ -43,7 +43,7 @@ export function Kpi({ label, value, delta, good, spark, active, onSelect, hint }
       <span className="text-xs text-muted">{label}</span>
       <span className="text-[22px] font-semibold leading-tight tracking-[-0.02em] tnum">{value}</span>
       <span className="flex w-full items-center justify-between gap-2">
-        <span className={cn("text-xs tnum", good === null ? "text-faint" : good ? "text-ok" : "text-bad")}>{delta}</span>
+        <span title="Change versus the previous period" className={cn("text-xs whitespace-nowrap tnum", good === null ? "text-faint" : good ? "text-ok" : "text-bad")}>{delta}</span>
         {spark && <Sparkline values={spark} width={64} height={20} color={active ? "#8b93ff" : "rgb(255 255 255 / 0.3)"} />}
       </span>
     </Comp>
@@ -57,7 +57,7 @@ const SEV: Record<Insight["severity"], { tone: "info" | "ok" | "warn" | "bad"; l
 export function InsightCard({ insight, compact }: { insight: Insight; compact?: boolean }) {
   const s = SEV[insight.severity];
   return (
-    <Link href={insight.href} className={cn("group flex min-w-0 flex-col rounded-md border border-line bg-surface p-4 transition-colors hover:border-line-strong", compact ? "gap-1.5" : "gap-2")}>
+    <Link href={insight.href ?? `/dashboard/flow${insight.intent ? `?ask=${insight.intent}` : ""}`} className={cn("group flex min-w-0 flex-col rounded-md border border-line bg-surface p-4 transition-colors hover:border-line-strong", compact ? "gap-1.5" : "gap-2")}>
       <div className="flex items-center justify-between gap-2">
         <Badge tone={s.tone} dot>{s.label}</Badge>
         <span className="truncate text-[11px] text-faint">{insight.source}</span>

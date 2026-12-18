@@ -36,5 +36,5 @@ export interface PaymentRow {
 export interface Page<T> { data: T[]; meta: { next_cursor: string | null; total?: number } }
 
 export interface Insight {
-  id: string; severity: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL"; title: string; detail: string; source: string; intent?: string; href: string;
+  id: string; severity: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL"; title: string; detail: string; source: string; intent?: string; href?: string;
 }

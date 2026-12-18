@@ -17,6 +17,12 @@ const securityHeaders = [
 const config: NextConfig = {
   poweredByHeader: false,
   typedRoutes: false,
+  turbopack: {
+    rules: {
+      // Tailwind v4 runs as a Turbopack loader here, not through PostCSS.
+      "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
+    },
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
   },

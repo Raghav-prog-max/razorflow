@@ -102,7 +102,7 @@ function ApiStatus() {
   );
 }
 
-interface Insight { id: string; severity: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL"; title: string; detail: string; href: string }
+interface Insight { id: string; severity: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL"; title: string; detail: string; href?: string }
 
 function Notifications() {
   const [open, setOpen] = useState(false);
@@ -138,7 +138,7 @@ function Notifications() {
               <ul className="max-h-96 divide-y divide-line overflow-y-auto">
                 {items.map((i) => (
                   <li key={i.id}>
-                    <Link href={i.href} onClick={() => setOpen(false)} className="block px-4 py-3 hover:bg-white/4">
+                    <Link href={i.href ?? "/dashboard/flow"} onClick={() => setOpen(false)} className="block px-4 py-3 hover:bg-white/4">
                       <div className="flex items-start gap-2.5">
                         <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", i.severity === "CRITICAL" ? "bg-bad" : "bg-warn")} />
                         <div><div className="text-[13px]">{i.title}</div><div className="mt-0.5 line-clamp-2 text-xs text-muted">{i.detail}</div></div>
