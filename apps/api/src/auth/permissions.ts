@@ -33,6 +33,15 @@ const TEST_ONLY: Partial<Record<RoleKey, ReadonlySet<Permission>>> = {
   DEVELOPER: new Set(["payments:write", "links:write"]),
 };
 
+/**
+ * What a secret API key may do: the server-to-server surface. No team, key,
+ * webhook or security management, and no fraud reviews: those need a person.
+ */
+export const API_KEY_PERMISSIONS: ReadonlySet<Permission> = new Set([
+  "payments:read", "payments:write", "refunds:write", "links:write", "invoices:write",
+  "subscriptions:write", "payouts:read", "payouts:write", "customers:read",
+]);
+
 export function can(role: RoleKey, permission: Permission, environment: "TEST" | "LIVE"): boolean {
   if (!ROLE_PERMISSIONS[role].has(permission)) return false;
   if (environment === "LIVE" && TEST_ONLY[role]?.has(permission)) return false;

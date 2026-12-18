@@ -1,23 +1,24 @@
 import { Router } from "express";
 import { conflict } from "../../lib/errors.ts";
 import { prisma } from "../../lib/prisma.ts";
-import { requirePermission, scope } from "../../middleware/auth.ts";
+import { requirePermission, requireSession, scope } from "../../middleware/auth.ts";
 import { audit } from "./audit.ts";
 
 export const securityRoutes = Router();
+securityRoutes.use(requireSession);
 
 /** Everyone may see and end their own sessions; the merchant-wide view needs security:read. */
 securityRoutes.get("/sessions", async (req, res) => {
   const a = req.auth!;
   const sessions = await prisma.session.findMany({
-    where: { userId: a.userId, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 20,
+    where: { userId: a.userId!, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 20,
   });
   res.json({ data: sessions.map((s) => ({ ...s, current: s.id === a.sessionId })) });
 });
 
 securityRoutes.post("/sessions/:id/revoke", async (req, res) => {
   const a = req.auth!;
-  const r = await prisma.session.updateMany({ where: { id: String(req.params.id), userId: a.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+  const r = await prisma.session.updateMany({ where: { id: String(req.params.id), userId: a.userId!, revokedAt: null }, data: { revokedAt: new Date() } });
   if (r.count !== 1) throw conflict("That session has already ended.");
   await audit(a.merchantId, a.userId, "session.revoked", String(req.params.id), req.ip ?? "");
   res.json({ data: { ok: true } });

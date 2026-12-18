@@ -46,8 +46,9 @@ export async function api<T, M = Record<string, unknown>>(path: string, opts: Op
   const json = text ? (JSON.parse(text) as Envelope<T, M> & { error?: { code: string; message: string; details?: { field: string; message: string }[]; request_id?: string } }) : ({} as never);
   if (!res.ok) {
     const e = json.error;
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
-      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    // A session that expires or is ended elsewhere: explain, then offer sign-in back to this page.
+    if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || path === "/auth/me")) {
+      window.location.assign(`/401?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
     throw new ApiError(res.status, e?.code ?? "HTTP_" + res.status, e?.message ?? `Request failed (${res.status}).`, e?.details, e?.request_id ?? res.headers.get("x-request-id") ?? undefined);
   }

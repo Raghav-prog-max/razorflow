@@ -2,7 +2,7 @@ import { type Request, type Response, Router } from "express";
 import { permissionsFor } from "../../auth/permissions.ts";
 import { SESSION_COOKIE } from "../../auth/tokens.ts";
 import { env, isProd } from "../../config/env.ts";
-import { requireAuth } from "../../middleware/auth.ts";
+import { requireAuth, requireSession } from "../../middleware/auth.ts";
 import { input, validate } from "../../middleware/validate.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { demoSchema, forgotSchema, loginSchema, resetSchema, signupSchema } from "./schemas.ts";
@@ -50,13 +50,13 @@ authRoutes.post("/reset-password", validate("body", resetSchema), async (req, re
   res.json({ data: { ok: true } });
 });
 
-authRoutes.post("/logout", requireAuth, async (req, res) => {
-  await auth.logout(req.auth!.sessionId);
+authRoutes.post("/logout", requireAuth, requireSession, async (req, res) => {
+  await auth.logout(req.auth!.sessionId!);
   res.clearCookie(SESSION_COOKIE, { path: "/" });
   res.json({ data: { ok: true } });
 });
 
-authRoutes.get("/me", requireAuth, async (req, res) => {
+authRoutes.get("/me", requireAuth, requireSession, async (req, res) => {
   const a = req.auth!;
   const merchant = await prisma.merchant.findUniqueOrThrow({ where: { id: a.merchantId } });
   res.json({

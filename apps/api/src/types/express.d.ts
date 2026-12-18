@@ -1,8 +1,10 @@
 import type { RoleKey } from "../generated/prisma/enums.ts";
 
 export interface AuthContext {
-  userId: string;
-  sessionId: string;
+  /** Null when the request was made with an API key rather than a dashboard session. */
+  userId: string | null;
+  sessionId: string | null;
+  apiKeyId?: string;
   merchantId: string;
   role: RoleKey;
   name: string;
