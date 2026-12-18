@@ -8,7 +8,7 @@ It is a portfolio project. The business (Kesar Bazaar), its customers and its mo
 
 ## Try it
 
-Run it locally (below), open http://localhost:3000 and choose **Explore the demo**. Pick a role: Owner, Admin, Developer, Finance, Support or Viewer. Each sees and can do different things, enforced by the API rather than by hidden buttons. A new simulated payment arrives every 12 seconds.
+**Live demo: https://razorflow-web.onrender.com/demo** (free hosting: the first visit after a quiet spell takes about a minute while the servers wake up). Or run it locally (below), open http://localhost:3000 and choose **Explore the demo**. Pick a role: Owner, Admin, Developer, Finance, Support or Viewer. Each sees and can do different things, enforced by the API rather than by hidden buttons. A new simulated payment arrives every 12 seconds.
 
 ## What's inside
 
