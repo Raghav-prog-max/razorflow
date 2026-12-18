@@ -136,7 +136,7 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
             <Panel title="Payment">
               <dl className="divide-y divide-line">
                 <Row k="Method" v={`${METHOD[p.methodType]}${p.method?.network ? ` · ${p.method.network}` : ""}`} />
-                <Row k={p.methodType === "UPI" ? "VPA" : "Instrument"} v={p.method ? <Mono>{p.method.label}{p.method.last4 ? ` •• ${p.method.last4}` : ""}</Mono> : "—"} />
+                <Row k={p.methodType === "UPI" ? "VPA" : "Instrument"} v={p.method ? <Mono>{p.method.last4 && !p.method.label.includes(p.method.last4) ? `${p.method.label} •• ${p.method.last4}` : p.method.label}</Mono> : "—"} />
                 <Row k="Bank" v={p.bank ?? "—"} />
                 <Row k="Fee + GST" v={inr(p.fee + p.tax, { decimals: true })} />
                 <Row k="Net to you" v={<span className="tnum">{inr(p.status === "CAPTURED" ? p.amount - p.fee - p.tax - refunded : 0, { decimals: true })}</span>} />
