@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Input, Mono, Select, Status } from "@/components/ui/primitives";
+import { Badge, Button, Input, Mono, Status } from "@/components/ui/primitives";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useDebounced } from "@/hooks/misc";
 import { api, type ApiError } from "@/lib/api";
@@ -85,11 +85,11 @@ export function PaymentsTable({ live = false }: { live?: boolean }) {
   const environment = useEnvironment((s) => s.environment);
   const [rows, setRows] = useState<PaymentRow[]>([]);
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  useEffect(() => { rowsRef.current = rows; }, [rows]);
   const router = useRouter();
   const [cursor, setCursor] = useState<string | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -101,15 +101,21 @@ export function PaymentsTable({ live = false }: { live?: boolean }) {
 
   useEffect(() => { if (q !== f.q) set({ q }); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const load = useCallback(async () => {
-    setLoading(true); setError(null);
-    try {
-      const res = await api<PaymentRow[], { next_cursor: string | null; total: number }>(`/payments?${query}`, { environment });
-      setRows(res.data); setCursor(res.meta?.next_cursor ?? null); setTotal(res.meta?.total ?? null);
-    } catch (e) { setError(e as ApiError); }
-    finally { setLoading(false); }
-  }, [query, environment]);
-  useEffect(() => { void load(); }, [load]);
+  // Loading is "the rows on screen are not for this query yet": no state set inside the effect.
+  const key = `${environment}?${query}`;
+  const loading = loadedKey !== key;
+  const fetchPage = useCallback(() => api<PaymentRow[], { next_cursor: string | null; total: number }>(`/payments?${query}`, { environment }), [query, environment]);
+  const apply = useCallback((k: string) => ({
+    ok: (res: Awaited<ReturnType<typeof fetchPage>>) => { setRows(res.data); setCursor(res.meta?.next_cursor ?? null); setTotal(res.meta?.total ?? null); setError(null); setLoadedKey(k); },
+    fail: (e: unknown) => { setError(e as ApiError); setLoadedKey(k); },
+  }), []);
+  useEffect(() => {
+    let live = true;
+    const { ok, fail } = apply(key);
+    fetchPage().then((r) => live && ok(r), (e) => live && fail(e));
+    return () => { live = false; };
+  }, [fetchPage, apply, key]);
+  const load = () => { setLoadedKey(null); const { ok, fail } = apply(key); fetchPage().then(ok, fail); };
 
   // Live: poll the newest payments and prepend the ones we haven't seen (only unfiltered views).
   useEffect(() => {

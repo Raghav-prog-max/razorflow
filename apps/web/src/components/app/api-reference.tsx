@@ -85,7 +85,7 @@ export function ApiReference() {
       <section id="auth" className="scroll-mt-24">
         <h2 className="mb-3 text-xl font-semibold tracking-tight text-fg">Authentication</h2>
         <p className="mb-2">Send a secret key as a Bearer token. Keys start with <code className="font-mono text-[12.5px] text-accent">rf_test_</code> or <code className="font-mono text-[12.5px] text-accent">rf_live_</code>, and the prefix decides which environment the request runs in.</p>
-        <p className="mb-2">A key is shown once, when you create it. We store only its SHA-256 digest, so a lost key can't be recovered: revoke it and make another.</p>
+        <p className="mb-2">A key is shown once, when you create it. We store only its SHA-256 digest, so a lost key can’t be recovered: revoke it and make another.</p>
         <p>Keys can create and read payments, links, invoices, subscriptions, refunds and payouts. Managing keys, webhooks, your team or fraud reviews needs a person signed in to the dashboard.</p>
       </section>
 

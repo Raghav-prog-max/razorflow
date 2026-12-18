@@ -13,7 +13,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
             <blockquote className="text-[22px] font-medium leading-snug tracking-[-0.02em]">
               “Settlements match the ledger to the paisa, and the risk queue is short enough to clear before lunch.”
             </blockquote>
-            <figcaption className="mt-4 text-[13px] text-faint">What the demo's finance lead would say, if she were real.</figcaption>
+            <figcaption className="mt-4 text-[13px] text-faint">What the demo’s finance lead would say, if she were real.</figcaption>
           </figure>
           <p className="text-xs text-faint">Synthetic data only. No real money moves through RazorFlow.</p>
         </div>

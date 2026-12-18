@@ -24,8 +24,8 @@ interface Data {
 const SEGMENT_NOTE: Record<string, string> = {
   Champions: "Buys often, recently, and spends the most. Worth looking after.",
   Loyal: "Steady repeat buyer.",
-  "At risk": "Used to buy regularly but hasn't for a while.",
-  New: "Recent first purchases; not yet a pattern.",
+  Promising: "Recent and fairly frequent, with room to grow.",
+  "Needs attention": "Spending less, or less often, than they used to.",
   Dormant: "No purchases in a long time.",
 };
 

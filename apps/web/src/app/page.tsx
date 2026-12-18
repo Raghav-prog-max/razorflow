@@ -106,7 +106,7 @@ export default function Landing() {
             <div className="max-w-[720px]">
               <h2 className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-balance">Trained models, not a chatbot.</h2>
               <p className="mt-5 text-[15px] leading-relaxed text-muted">
-                Intelligence in RazorFlow is six small models trained on your own payment history. Each one says what it predicts, how sure it is, and how it was measured. On the demo's holdout month, the risk model catches 83% of chargebacks while reviewing 1% of payments; the rules it replaced caught 63%.
+                Intelligence in RazorFlow is six small models trained on your own payment history. Each one says what it predicts, how sure it is, and how it was measured. On the demo’s holdout month, the risk model catches 83% of chargebacks while reviewing 1% of payments; the rules it replaced caught 63%.
               </p>
             </div>
             <div className="mt-14 overflow-x-auto rounded-lg border border-line">
@@ -142,7 +142,7 @@ export default function Landing() {
             <div>
               <h2 className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-balance">An API you can read in one sitting.</h2>
               <p className="mt-5 max-w-[460px] text-[15px] leading-relaxed text-muted">
-                Amounts are integer paise. Every write takes an Idempotency-Key. Test and live keys never see each other's data. Webhooks are signed with HMAC-SHA256 and can be replayed from the dashboard.
+                Amounts are integer paise. Every write takes an Idempotency-Key. Test and live keys never see each other’s data. Webhooks are signed with HMAC-SHA256 and can be replayed from the dashboard.
               </p>
               <ul className="mt-8 grid gap-3 text-[14px]">
                 {["A playground that sends real requests to your test environment", "Webhook inspector with headers, payload, every attempt and replay", "Errors that name the field and the fix, with a request id"].map((t) => (
@@ -206,7 +206,7 @@ export default function Landing() {
             <div className="relative overflow-hidden rounded-lg border border-line-strong bg-surface px-8 py-14 md:px-14">
               <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-accent/15 blur-[90px]" />
               <h2 className="relative max-w-[620px] text-[clamp(1.9rem,3.4vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.035em]">Open the dashboard a finance team would use.</h2>
-              <p className="relative mt-4 max-w-[520px] text-[15px] text-muted">No sign-up. Pick a role and see what it can and can't do, with payments arriving live.</p>
+              <p className="relative mt-4 max-w-[520px] text-[15px] text-muted">No sign-up. Pick a role and see what it can and can’t do, with payments arriving live.</p>
               <div className="relative mt-8 flex flex-wrap gap-3">
                 <Link href="/demo" className="inline-flex h-11 items-center rounded-sm bg-fg px-5 text-sm font-medium text-bg hover:bg-white">Explore the demo</Link>
                 <Link href="/signup" className="inline-flex h-11 items-center rounded-sm border border-line-strong px-5 text-sm font-medium hover:bg-white/5">Create an account</Link>

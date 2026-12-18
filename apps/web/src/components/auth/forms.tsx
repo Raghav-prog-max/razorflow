@@ -90,7 +90,7 @@ export function SignupForm() {
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={10} required aria-invalid={Boolean(errors.password)} />
       </Field>
       <Button type="submit" variant="primary" size="lg" loading={pending}>Create account</Button>
-      <p className="text-xs text-faint">You'll start in test mode with an empty account. Nothing you do here moves real money.</p>
+      <p className="text-xs text-faint">You’ll start in test mode with an empty account. Nothing you do here moves real money.</p>
     </form>
   );
 }

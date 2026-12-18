@@ -184,7 +184,7 @@ function FlowView() {
             {models.data?.card?.risk && <p className="mt-4 text-xs text-faint">Risk model {models.data.card.risk.version}. Holdout PR-AUC {models.data.card.risk.evaluation?.model.pr_auc.toFixed(3)}. <Link href="/dashboard/risk#model" className="text-accent hover:underline">Model card</Link></p>}
           </Panel>
           <Panel title="What it won't do">
-            <p className="text-[12.5px] leading-relaxed text-muted">Flow only answers questions it has a tested analysis for. If the classifier isn't confident, it says so and suggests one it can answer, instead of guessing.</p>
+            <p className="text-[12.5px] leading-relaxed text-muted">Flow only answers questions it has a tested analysis for. If the classifier isn’t confident, it says so and suggests one it can answer, instead of guessing.</p>
           </Panel>
         </aside>
       </div>

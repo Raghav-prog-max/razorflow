@@ -41,7 +41,7 @@ export default function DemoPage() {
         </span>
         <h1 className="mt-5 text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.02] tracking-[-0.04em]">Who are you today?</h1>
         <p className="mt-3 max-w-[540px] text-[15px] text-muted">
-          You'll sign in to Kesar Bazaar, a fictional marketplace with a year of synthetic payments. A new payment arrives every few seconds. Each role sees and can do different things.
+          You’ll sign in to Kesar Bazaar, a fictional marketplace with a year of synthetic payments. A new payment arrives every few seconds. Each role sees and can do different things.
         </p>
         {error && <p role="alert" className="mt-6 rounded-sm border border-bad/30 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{error}</p>}
         <ul className="mt-10 grid gap-3 sm:grid-cols-2">

@@ -82,7 +82,6 @@ export function useLiveFeed(intervalMs = 4000, filter?: (p: PaymentRow) => boole
   useEffect(() => {
     let cancelled = false;
     newest.current = null;
-    setRows([]);
     const tick = async () => {
       if (document.visibilityState !== "visible") return;
       const since = newest.current ? `&since=${encodeURIComponent(newest.current)}` : "";
@@ -90,7 +89,7 @@ export function useLiveFeed(intervalMs = 4000, filter?: (p: PaymentRow) => boole
         const res = await api<PaymentRow[]>(`/analytics/feed?limit=${newest.current ? 20 : 25}${since}`, { environment });
         if (cancelled || res.data.length === 0) return;
         newest.current = res.data[0]!.createdAt;
-        setRows((r) => [...res.data, ...r].slice(0, 40));
+        setRows((r) => (since ? [...res.data, ...r] : res.data).slice(0, 40));
         if (since) setFresh(new Set(res.data.map((p) => p.id)));
       } catch { /* the shell's status light reports outages */ }
     };

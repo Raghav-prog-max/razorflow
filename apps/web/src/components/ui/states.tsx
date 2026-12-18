@@ -31,7 +31,7 @@ export function ErrorState({ error, retry }: { error: ApiError | Error; retry?: 
       {e.requestId && <p className="mt-1 font-mono text-[11px] text-faint">request {e.requestId}</p>}
       <div className="mt-4 flex gap-2">
         {retry && !forbidden && <Button size="sm" onClick={retry}>Try again</Button>}
-        {forbidden && <Link href="/dashboard/settings" className="text-xs text-accent hover:underline">See your role's permissions</Link>}
+        {forbidden && <Link href="/dashboard/settings" className="text-xs text-accent hover:underline">See your role’s permissions</Link>}
       </div>
     </div>
   );

@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge, Button, CopyButton, Field, Input, Mono, Segmented, Select, Status } from "@/components/ui/primitives";
 import { invalidate } from "@/hooks/use-api";
 import { api, idempotencyKey, type ApiError } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { inr, METHOD } from "@/lib/format";
 import { useEnvironment } from "@/stores/environment";
 import { toast } from "@/stores/ui";
@@ -36,19 +35,20 @@ export function CreatePayment({ open, onClose, onCreated }: { open: boolean; onC
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
-  const key = useRef(idempotencyKey());
-
-  useEffect(() => {
-    if (!open) return;
-    setCreated(null); setErrors({}); setFormError(null); key.current = idempotencyKey();
-  }, [open]);
+  // One key per opening of the form: a double-click or a retry after a timeout reuses it.
+  const [idemKey, setIdemKey] = useState(idempotencyKey);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) { setCreated(null); setErrors({}); setFormError(null); setIdemKey(idempotencyKey()); }
+  }
 
   const paise = Math.round(Number(amount || 0) * 100);
   const body = useMemo(() => ({ amount: paise, currency: "INR", customer_id: customer?.id ?? "cus_…", method, description: description || "…", capture }), [paise, customer, method, description, capture]);
   const curl = `curl -X POST https://api.razorflow.dev/v1/payments \\
   -u rf_${environment.toLowerCase()}_••••••••: \\
   -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: ${key.current}" \\
+  -H "Idempotency-Key: ${idemKey}" \\
   -d '${JSON.stringify(body, null, 2).replace(/\n/g, "\n  ")}'`;
 
   async function submit(e: React.FormEvent) {
@@ -63,7 +63,7 @@ export function CreatePayment({ open, onClose, onCreated }: { open: boolean; onC
     setPending(true); setFormError(null);
     try {
       // The same key is reused if this click is retried, so a timeout can't create two payments.
-      const res = await api<Created>("/payments", { body: { ...body, customer_id: customer!.id }, headers: { "Idempotency-Key": key.current } });
+      const res = await api<Created>("/payments", { body: { ...body, customer_id: customer!.id }, headers: { "Idempotency-Key": idemKey } });
       setCreated(res.data);
       invalidate("/payments"); invalidate("/analytics");
       onCreated?.();
@@ -84,7 +84,7 @@ export function CreatePayment({ open, onClose, onCreated }: { open: boolean; onC
       className="sm:max-w-3xl"
       footer={created ? (
         <>
-          <Button variant="ghost" onClick={() => { setCreated(null); key.current = idempotencyKey(); setAmount(""); setDescription(""); }}>Create another</Button>
+          <Button variant="ghost" onClick={() => { setCreated(null); setIdemKey(idempotencyKey()); setAmount(""); setDescription(""); }}>Create another</Button>
           <Link href={`/dashboard/payments/${created.id}`} className="inline-flex h-8.5 items-center rounded-sm bg-fg px-3.5 text-[13px] font-medium text-bg">Open payment</Link>
         </>
       ) : (

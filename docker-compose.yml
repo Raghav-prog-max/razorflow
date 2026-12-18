@@ -1,0 +1,49 @@
+# Everything, locally:  JWT_SECRET=$(openssl rand -hex 48) docker compose up --build
+# Then open http://localhost:3000 and choose "Explore the demo".
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: razorflow
+      POSTGRES_PASSWORD: razorflow
+      POSTGRES_DB: razorflow
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U razorflow"]
+      interval: 3s
+      retries: 20
+
+  setup:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: setup }
+    environment:
+      DATABASE_URL: postgresql://razorflow:razorflow@db:5432/razorflow
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to 32+ random characters}
+    volumes: [training:/app/services/ml/data]
+    depends_on: { db: { condition: service_healthy } }
+
+  ml:
+    build: services/ml
+    volumes: [training:/data:ro, artifacts:/artifacts]
+    depends_on: { setup: { condition: service_completed_successfully } }
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    environment:
+      DATABASE_URL: postgresql://razorflow:razorflow@db:5432/razorflow
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to 32+ random characters}
+      ML_URL: http://ml:8020
+      WEB_ORIGIN: http://localhost:3000
+    ports: ["4000:4000"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      ml: { condition: service_started }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile, args: { API_URL: "http://api:4000" } }
+    ports: ["3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  pgdata:
+  training:
+  artifacts:

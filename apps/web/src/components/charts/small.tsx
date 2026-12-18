@@ -33,24 +33,23 @@ export function Donut({ items, center, label }: { items: { label: string; value:
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   const r = 52;
   const c = 2 * Math.PI * r;
-  let offset = 0;
+  const lens = items.map((it) => (it.value / total) * c);
+  const offsets = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
   return (
     <div className="flex items-center gap-6">
       <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label={label} className="shrink-0 -rotate-90">
         <circle cx="66" cy="66" r={r} fill="none" stroke="rgb(255 255 255 / 0.05)" strokeWidth="14" />
         {items.map((it, i) => {
-          const len = (it.value / total) * c;
-          const el = (
+          const len = lens[i]!;
+          return (
             <motion.circle
               key={it.label}
               cx="66" cy="66" r={r} fill="none" stroke={DONUT[i % DONUT.length]} strokeWidth={active === i ? 17 : 14}
-              strokeDasharray={`${Math.max(len - 2, 0)} ${c}`} strokeDashoffset={-offset}
+              strokeDasharray={`${Math.max(len - 2, 0)} ${c}`} strokeDashoffset={-offsets[i]!}
               initial={{ opacity: 0 }} animate={{ opacity: active === null || active === i ? 1 : 0.35 }}
               onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}
             />
           );
-          offset += len;
-          return el;
         })}
         <g className="rotate-90 origin-center">
           <text x="66" y="63" textAnchor="middle" className="fill-fg text-[15px] font-semibold tnum">{active === null ? center : `${((items[active]!.value / total) * 100).toFixed(1)}%`}</text>

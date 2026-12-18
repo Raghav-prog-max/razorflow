@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 /**
@@ -15,6 +16,11 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // The Docker image runs Next's standalone server; Vercel builds ignore this.
+  ...(process.env.NEXT_OUTPUT === "standalone" && {
+    output: "standalone" as const,
+    outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
+  }),
   poweredByHeader: false,
   typedRoutes: false,
   turbopack: {

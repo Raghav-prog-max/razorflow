@@ -40,8 +40,7 @@ export function CommandPalette() {
   const { environment, setEnvironment } = useEnvironment();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const [results, setResults] = useState<SearchResult | null>(null);
-  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState<{ key: string; data: SearchResult | null } | null>(null);
   const debounced = useDebounced(q.trim(), 180);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -49,20 +48,26 @@ export function CommandPalette() {
   useHotkey("mod+k", useCallback((e) => { e.preventDefault(); setOpen(!useUi.getState().paletteOpen); }, [setOpen]), true);
   useHotkey("/", useCallback((e) => { e.preventDefault(); setOpen(true); }, [setOpen]));
 
-  useEffect(() => {
-    if (open) { setQ(""); setActive(0); setResults(null); setTimeout(() => input.current?.focus(), 20); }
-  }, [open]);
+  // Fresh state each time the palette opens, set while rendering rather than in an effect.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) { setQ(""); setActive(0); setFound(null); }
+  }
+  useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 20); }, [open]);
 
+  // Results are stored with the query they answer; stale ones are simply not shown.
+  const searchKey = `${environment}:${debounced}`;
+  const results = debounced.length >= 2 && found?.key === searchKey ? found.data : null;
+  const searching = debounced.length >= 2 && found?.key !== searchKey;
   useEffect(() => {
-    if (debounced.length < 2) { setResults(null); return; }
+    if (debounced.length < 2) return;
     const ctrl = new AbortController();
-    setSearching(true);
     api<SearchResult>(`/search?q=${encodeURIComponent(debounced)}`, { signal: ctrl.signal })
-      .then((r) => setResults(r.data))
-      .catch(() => {})
-      .finally(() => setSearching(false));
+      .then((r) => { setFound({ key: searchKey, data: r.data }); setActive(0); })
+      .catch(() => { if (!ctrl.signal.aborted) setFound({ key: searchKey, data: null }); });
     return () => ctrl.abort();
-  }, [debounced, environment]);
+  }, [debounced, searchKey]);
 
   const go = useCallback((href: string) => { setOpen(false); router.push(href); }, [router, setOpen]);
 
@@ -91,7 +96,6 @@ export function CommandPalette() {
     return [...found, ...actions.filter(match), ...pages.filter(match)];
   }, [me, environment, results, q, go, setEnvironment, setOpen]);
 
-  useEffect(() => { setActive(0); }, [q, results]);
   useEffect(() => {
     list.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
@@ -120,7 +124,7 @@ export function CommandPalette() {
               <input
                 ref={input}
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => { setQ(e.target.value); setActive(0); }}
                 onKeyDown={onKey}
                 placeholder="Search payments, customers, invoices… or type a command"
                 className="h-13 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
@@ -132,7 +136,7 @@ export function CommandPalette() {
               {searching && <span className="size-3 animate-spin rounded-full border border-faint border-r-transparent" aria-label="Searching" />}
             </div>
             <ul ref={list} id="palette-list" role="listbox" className="max-h-[min(60vh,440px)] overflow-y-auto p-1.5">
-              {commands.length === 0 && <li className="px-3 py-8 text-center text-[13px] text-muted">Nothing matches “{q}”. Try a payment id like pay_… or a customer's name.</li>}
+              {commands.length === 0 && <li className="px-3 py-8 text-center text-[13px] text-muted">Nothing matches “{q}”. Try a payment id like pay_… or a customer’s name.</li>}
               {commands.map((c, i) => {
                 const header = c.group !== lastGroup ? c.group : null;
                 lastGroup = c.group;

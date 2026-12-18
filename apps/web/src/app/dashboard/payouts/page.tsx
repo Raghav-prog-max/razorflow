@@ -151,13 +151,13 @@ function PayoutsView() {
     <>
       <PageHeader title="Payouts" description="Pay sellers, vendors and customers from your RazorFlow balance."
         actions={canWrite && <Button variant="primary" icon={<Icon name="plus" size={14} />} onClick={() => setOpen(true)}>Send payout</Button>} />
-      <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-5">
+      {!error && <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-5">
         {[
           ["Paid out, all time", meta && inrShort(total)], ["Today", meta && `${meta.today.count} · ${inrShort(meta.today.amount)}`],
           ["Pending", meta && `${int((s.QUEUED?.count ?? 0) + (s.PROCESSING?.count ?? 0))} · ${inrShort((s.QUEUED?.amount ?? 0) + (s.PROCESSING?.amount ?? 0))}`],
           ["Completed", meta && int(s.PROCESSED?.count ?? 0)], ["Failed", meta && int(s.FAILED?.count ?? 0)],
         ].map(([k, v]) => <div key={k as string} className="flex flex-col-reverse bg-surface px-4 py-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-lg font-semibold tnum">{v ?? <span className="skeleton block h-5 w-16" />}</dd></div>)}
-      </dl>
+      </dl>}
       <section className="rounded-md border border-line bg-surface">
         <div className="no-scrollbar overflow-x-auto border-b border-line p-3">
           <Segmented label="Payout state" value={status} onChange={setStatus} options={[{ value: "", label: "All" }, { value: "QUEUED", label: "Scheduled" }, { value: "PROCESSING", label: "Processing" }, { value: "PROCESSED", label: "Processed" }, { value: "FAILED", label: "Failed" }]} />

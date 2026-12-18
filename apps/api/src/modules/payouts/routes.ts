@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { Rng, makeId } from "../../domain/rng.ts";
-import { conflict } from "../../lib/errors.ts";
+import { badRequest, conflict } from "../../lib/errors.ts";
 import { afterCursor, decodeCursor, page, pageQuery } from "../../lib/pagination.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { requirePermission, scope } from "../../middleware/auth.ts";
@@ -64,7 +64,7 @@ payoutRoutes.post("/", requirePermission("payouts:write"), validate("body", crea
   const b = input<z.infer<typeof createBody>>(res, "body");
   const s = scope(req);
   const key = req.get("idempotency-key");
-  if (!key) throw conflict("Send an Idempotency-Key header with every payout.");
+  if (!key) throw badRequest("Send an Idempotency-Key header with every payout.");
   const scopedKey = `${s.merchantId}:${key.slice(0, 64)}`;
   const existing = await prisma.payout.findUnique({ where: { idempotencyKey: scopedKey } });
   if (existing) {

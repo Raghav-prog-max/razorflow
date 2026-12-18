@@ -48,6 +48,8 @@ export async function api<T, M = Record<string, unknown>>(path: string, opts: Op
     const e = json.error;
     // A session that expires or is ended elsewhere: explain, then offer sign-in back to this page.
     if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || path === "/auth/me")) {
+      // A full navigation on purpose: it drops every cached response from the ended session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/401?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
     throw new ApiError(res.status, e?.code ?? "HTTP_" + res.status, e?.message ?? `Request failed (${res.status}).`, e?.details, e?.request_id ?? res.headers.get("x-request-id") ?? undefined);
