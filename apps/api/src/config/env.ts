@@ -15,6 +15,8 @@ const schema = z.object({
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   /** Seconds between simulated demo payments; 0 turns the ticker off. */
   DEMO_TICK_SECONDS: z.coerce.number().int().min(0).default(12),
+  /** The ticker pauses once the demo merchant has this many payments (0: no cap). Keeps a free database from filling up. */
+  DEMO_MAX_PAYMENTS: z.coerce.number().int().min(0).default(0),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mark } from "@/components/brand";
 import { MarketingNav } from "@/components/landing/nav";
 import { Pipeline } from "@/components/landing/pipeline";
+import { WakeApi } from "@/components/wake-api";
 
 const MERCHANTS = ["Kesar Bazaar", "Nilgiri Brew Co.", "Pashmina Lane", "Coromandel Ceramics", "Chettinad Looms", "Konkan Kitchenware", "Thar Textiles"];
 
@@ -44,6 +45,7 @@ const RESPONSE = `{
 export default function Landing() {
   return (
     <>
+      <WakeApi />
       <MarketingNav />
       <main id="main">
         {/* Hero ------------------------------------------------------------ */}

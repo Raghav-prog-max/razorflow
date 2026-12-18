@@ -16,7 +16,6 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
-services/ml/artifacts/*.joblib
 
 .DS_Store
 .vscode/

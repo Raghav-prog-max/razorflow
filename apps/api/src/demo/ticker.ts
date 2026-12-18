@@ -15,7 +15,7 @@ import { emit, paymentEntity } from "../modules/webhooks/emit.ts";
  * model, ledger and webhooks as a real payment, and is tagged `demo-simulator`.
  * It only ever writes to the demo merchant.
  */
-export function startDemoTicker(seconds: number): () => void {
+export function startDemoTicker(seconds: number, maxPayments = 0): () => void {
   if (seconds <= 0) return () => {};
   const rng = new Rng((Date.now() ^ 0x71c4) >>> 0);
   const fraudDevice = makeId("dev", rng, 8);
@@ -23,7 +23,8 @@ export function startDemoTicker(seconds: number): () => void {
   const timer = setInterval(() => {
     if (busy) return; // never overlap ticks if the database is slow
     busy = true;
-    tick(rng, fraudDevice)
+    underCap(maxPayments)
+      .then((ok) => (ok ? tick(rng, fraudDevice) : undefined))
       .catch((err) => log.warn("demo tick failed", { err: String(err) }))
       .finally(() => {
         busy = false;
@@ -31,6 +32,14 @@ export function startDemoTicker(seconds: number): () => void {
   }, seconds * 1000);
   timer.unref();
   return () => clearInterval(timer);
+}
+
+let capLogged = false;
+async function underCap(max: number) {
+  if (!max) return true;
+  const n = await prisma.payment.count({ where: { merchantId: DEMO_MERCHANT_ID } });
+  if (n >= max && !capLogged) { capLogged = true; log.info("demo ticker paused at payment cap", { payments: n, max }); }
+  return n < max;
 }
 
 async function tick(rng: Rng, fraudDevice: string) {

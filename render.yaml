@@ -1,0 +1,35 @@
+# Render Blueprint: the API and the ML service on free web instances (they sleep when idle).
+# The database is Neon Postgres (free, doesn't expire); paste its connection string as DATABASE_URL.
+services:
+  - type: web
+    name: razorflow-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: ML_URL
+        value: https://razorflow-ml.onrender.com
+      - key: WEB_ORIGIN
+        value: https://razorflow.vercel.app
+      - key: DEMO_TICK_SECONDS
+        value: "20"
+      - key: DEMO_MAX_PAYMENTS
+        value: "140000"
+
+  - type: web
+    name: razorflow-ml
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/ml/Dockerfile
+    dockerContext: ./services/ml
+    healthCheckPath: /health
